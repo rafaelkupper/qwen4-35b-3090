@@ -1,0 +1,68 @@
+# Example llama-swap configuration for serving all 6 Qwen4-35B-A3B profiles on Dual RTX 3090 (48 GiB VRAM).
+# Replace /path/to/qwen4-35b-3090/configs with your local checkout path and set API_KEY in the environment.
+
+healthCheckTimeout: 300
+logLevel: info
+startPort: 18040
+
+apiKeys:
+  - ${env.API_KEY}
+
+models:
+  qwen4-35b-a3b:
+    cmd: /path/to/qwen4-35b-3090/configs/strata-qwen4-1gpu.sh
+    env:
+      - GPU_ID=1
+    proxy: http://127.0.0.1:18045
+    checkEndpoint: /v1/models
+    ttl: 1800
+
+  qwen4-35b-a3b-cvec:
+    cmd: /path/to/qwen4-35b-3090/configs/strata-qwen4-cvec-1gpu.sh
+    env:
+      - GPU_ID=1
+    proxy: http://127.0.0.1:18054
+    checkEndpoint: /v1/models
+    ttl: 1800
+
+  qwen4-35b-a3b-q8-2gpu:
+    cmd: /path/to/qwen4-35b-3090/configs/strata-qwen4-q8-2gpu.sh
+    proxy: http://127.0.0.1:18047
+    checkEndpoint: /v1/models
+    ttl: 1800
+
+  qwen4-35b-a3b-cvec-q8-2gpu:
+    cmd: /path/to/qwen4-35b-3090/configs/strata-qwen4-cvec-q8-2gpu.sh
+    proxy: http://127.0.0.1:18055
+    checkEndpoint: /v1/models
+    ttl: 1800
+
+  qwen4-35b-a3b-looped-q8-2gpu:
+    cmd: /path/to/qwen4-35b-3090/configs/strata-qwen4-looped-q8-2gpu.sh
+    proxy: http://127.0.0.1:18048
+    checkEndpoint: /v1/models
+    ttl: 1800
+
+  qwen4-35b-a3b-cvec-looped-q8-2gpu:
+    cmd: /path/to/qwen4-35b-3090/configs/strata-qwen4-cvec-looped-q8-2gpu.sh
+    proxy: http://127.0.0.1:18056
+    checkEndpoint: /v1/models
+    ttl: 1800
+
+# Group rules prevent VRAM collisions while allowing 1-GPU profiles to coexist with a companion GPU-0 model.
+groups:
+  gpu1_single:
+    swap: true
+    exclusive: false
+    members:
+      - qwen4-35b-a3b
+      - qwen4-35b-a3b-cvec
+
+  dual_gpu_full:
+    swap: true
+    exclusive: true
+    members:
+      - qwen4-35b-a3b-q8-2gpu
+      - qwen4-35b-a3b-cvec-q8-2gpu
+      - qwen4-35b-a3b-looped-q8-2gpu
+      - qwen4-35b-a3b-cvec-looped-q8-2gpu

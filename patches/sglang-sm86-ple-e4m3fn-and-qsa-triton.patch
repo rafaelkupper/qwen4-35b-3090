@@ -1,0 +1,52 @@
+diff --git a/python/sglang/srt/layers/attention/qwen_sparse_attn_backend.py b/python/sglang/srt/layers/attention/qwen_sparse_attn_backend.py
+index e82b94e3..7a9d281c 100644
+--- a/python/sglang/srt/layers/attention/qwen_sparse_attn_backend.py
++++ b/python/sglang/srt/layers/attention/qwen_sparse_attn_backend.py
+@@ -2450,7 +2450,7 @@ class QwenSparseAttnBackend(AttentionBackend):
+             k_scales=None if kv_scales is None else kv_scales[0],
+             v_scales=None if kv_scales is None else kv_scales[1],
+         )
+-        if is_hip():
++        if is_hip() or (torch.cuda.is_available() and torch.cuda.get_device_capability()[0] < 9):
+             relative_indices = torch.arange(
+                 topk, dtype=torch.int32, device=q.device
+             ).expand(batch, -1)
+diff --git a/python/sglang/srt/models/qwen4_exp.py b/python/sglang/srt/models/qwen4_exp.py
+index 120b9b5e..73df2ecb 100644
+--- a/python/sglang/srt/models/qwen4_exp.py
++++ b/python/sglang/srt/models/qwen4_exp.py
+@@ -975,14 +975,27 @@ def _gather_ple_embedding_from_pinned_kernel(
+     offsets = tl.arange(0, BLOCK_D)
+     mask = offsets < embedding_dim
+     if is_fp8:
+-        weight_ptr = weight_ptr.to(tl.int64).to(tl.pointer_type(tl.float8e4nv))
++        u_ptr = weight_ptr.to(tl.int64).to(tl.pointer_type(tl.uint8))
++        u = tl.load(
++            u_ptr + local_idx * embedding_dim + offsets,
++            mask=mask,
++            other=0,
++        ).to(tl.uint32)
++        sign = (u >> 7) << 31
++        exp = (u >> 3) & 0xF
++        mant = u & 0x7
++        norm_bits = sign | ((exp + 120) << 23) | (mant << 20)
++        norm_val = norm_bits.to(tl.float32, bitcast=True)
++        sub_val = mant.to(tl.float32) * 0.001953125
++        sub_val = tl.where((u >> 7) != 0, -sub_val, sub_val)
++        values = tl.where(exp == 0, sub_val, norm_val).to(tl.bfloat16)
+     else:
+-        weight_ptr = weight_ptr.to(tl.int64).to(tl.pointer_type(tl.bfloat16))
+-    values = tl.load(
+-        weight_ptr + local_idx * embedding_dim + offsets,
+-        mask=mask,
+-        other=0.0,
+-    ).to(tl.bfloat16)
++        bf_ptr = weight_ptr.to(tl.int64).to(tl.pointer_type(tl.bfloat16))
++        values = tl.load(
++            bf_ptr + local_idx * embedding_dim + offsets,
++            mask=mask,
++            other=0.0,
++        ).to(tl.bfloat16)
+     tl.store(
+         output_ptr + row_id * embedding_dim + offsets,
+         tl.where(in_range, values, 0.0),

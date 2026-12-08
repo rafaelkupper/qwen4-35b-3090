@@ -1,0 +1,61 @@
+diff --git a/conversion/qwen4exp.py b/conversion/qwen4exp.py
+index 409fe40..c855148 100644
+--- a/conversion/qwen4exp.py
++++ b/conversion/qwen4exp.py
+@@ -1,4 +1,5 @@
+ from __future__ import annotations
++from .base import TextModel
+ 
+ import json
+ from typing import Iterable, cast
+@@ -61,17 +62,17 @@ class Qwen4ExpTextModel(_Qwen35MRopeMixin, _LinearAttentionVReorderBase):
+         # no tokenizer.json at the root: load the one in tokenizer-compat/
+         compat = self.dir_model / "tokenizer-compat"
+         if (self.dir_model / "tokenizer.json").is_file() or not (compat / "tokenizer.json").is_file():
+-            super().set_vocab()
++            TextModel.set_vocab(self)
+             return
+         dir_model = self.dir_model
+         self.dir_model = compat
+         try:
+-            super().set_vocab()
++            TextModel.set_vocab(self)
+         finally:
+             self.dir_model = dir_model
+ 
+     def get_vocab_base_pre(self, tokenizer) -> str:
+-        res = super().get_vocab_base_pre(tokenizer)
++        res = TextModel.get_vocab_base_pre(self, tokenizer)
+         # Qwen4 hashes like Qwen3.5 but is tiktoken-encoded (ignore_merges)
+         tokenizer_json = self.dir_model / "tokenizer.json"
+         if res == "qwen35" and tokenizer_json.is_file():
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index e88a12e..82b0250 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -505,12 +505,6 @@ llama_model_qwen4exp::graph::graph(const llm_graph_params & params) :
+     ggml_build_forward_expand(gf, res_hc);
+ 
+     for (int il = 0; il < n_layer; ++il) {
+-        if ((size_t) il < cparams.embeddings_layer_inp.size() && cparams.embeddings_layer_inp[il]) {
+-            res->t_layer_inp[il] = hc_stream_mean(ctx0, res_hc);
+-            cb(res->t_layer_inp[il], "layer_inp", il);
+-            ggml_build_forward_expand(gf, res->t_layer_inp[il]);
+-        }
+-
+         if (hparams.is_ple(il)) {
+             res_hc = build_ple(inp->get_recr(), ple_emb, res_hc, il);
+         }
+@@ -524,6 +518,12 @@ llama_model_qwen4exp::graph::graph(const llm_graph_params & params) :
+                 il);
+         ggml_tensor * cur = attn_mix.cur;
+ 
++        if ((size_t) il < cparams.embeddings_layer_inp.size() && cparams.embeddings_layer_inp[il]) {
++            res->t_layer_inp[il] = cur;
++            cb(res->t_layer_inp[il], "layer_inp", il);
++            ggml_build_forward_expand(gf, res->t_layer_inp[il]);
++        }
++
+         ggml_build_forward_expand(gf, cur);
+ 
+         if (hparams.is_recr(il)) {

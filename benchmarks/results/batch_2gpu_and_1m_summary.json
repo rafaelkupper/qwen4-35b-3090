@@ -1,0 +1,73 @@
+{
+  "benchmark": "2-GPU continuous batching (--replicas 2) and 1M context fit tests on Dual RTX 3090",
+  "hardware": "Dual NVIDIA RTX 3090 (SM86, 24 GiB each, PCIe 3.0 x16 + x8, no NVLink, 260W / 300W power caps)",
+  "engine": "alesha-pro/Strata main (6328e2f, identical Q8_0 PLE)",
+  "continuous_batching_replicas_2": [
+    {
+      "quant": "UD-IQ4_XS",
+      "concurrency": 48,
+      "context_per_slot": 4096,
+      "kv_type": "q4_0",
+      "aggregate_tps": 941.2,
+      "per_request_tps": 20.1
+    },
+    {
+      "quant": "GSQ-RCO-IQ3_XXS",
+      "concurrency": 48,
+      "context_per_slot": 4096,
+      "kv_type": "q4_0",
+      "aggregate_tps": 898.2
+    },
+    {
+      "quant": "GSQ-RCO-IQ3_XXS",
+      "concurrency": 32,
+      "context_per_slot": 8192,
+      "kv_type": "int8",
+      "aggregate_tps": 818.4
+    },
+    {
+      "quant": "GSQ-RCO-IQ3_XXS",
+      "concurrency": 16,
+      "context_per_slot": 32768,
+      "kv_type": "int8",
+      "aggregate_tps": 768.8,
+      "per_request_tps": 48.9
+    },
+    {
+      "quant": "GSQ-RCO-IQ3_XXS",
+      "concurrency": 8,
+      "context_per_slot": 32768,
+      "kv_type": "int8",
+      "aggregate_tps": 630.0,
+      "per_request_tps": 80.7
+    }
+  ],
+  "one_million_context_fit": {
+    "target_context": 1048576,
+    "rope_note": "Requires --rope-scaling yarn --rope-scale 4 beyond 262,144 native context",
+    "configs": [
+      {
+        "quant": "Q8_0",
+        "kv_type": "int8",
+        "fits_2x3090": true,
+        "vram_resident_experts_pct": 84,
+        "decode_tps": 127.0
+      },
+      {
+        "quant": "Q8_0",
+        "kv_type": "q4_0",
+        "fits_2x3090": true,
+        "vram_resident_experts_pct": 96,
+        "decode_tps": 179.0
+      },
+      {
+        "quant": "UD-IQ4_XS",
+        "kv_type": "int8",
+        "fits_2x3090": true,
+        "vram_resident_experts_pct": 100,
+        "free_vram_gib": [3.9, 5.8],
+        "decode_tps": 223.0
+      }
+    ]
+  }
+}

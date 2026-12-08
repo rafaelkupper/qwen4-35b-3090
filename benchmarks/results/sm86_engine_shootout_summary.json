@@ -1,0 +1,80 @@
+{
+  "benchmark": "SM86 (RTX 3090) Qwen4-35B-A3B production matrix & 5-engine shootout",
+  "hardware": {
+    "gpus": "2x NVIDIA RTX 3090 (SM86, 24 GiB each, PCIe 3.0 x16 + x8, no NVLink)",
+    "power_caps_w": [260, 300],
+    "cpu": "Intel Xeon E5-2690 v4 (14C/28T)",
+    "ram_gib": 128,
+    "thermal_guard_c": 83.0
+  },
+  "production_strata_sm86_profiles": [
+    {
+      "profile": "qwen4-35b-a3b (1x 3090 UD-IQ4_XS, 128K int8 KV)",
+      "gpus": 1,
+      "engine": "alesha-pro/Strata 6328e2f + DFlash2 q4_0-sel4 + Wide-64 SuffixDrafter v5 + CPU Vision",
+      "prose_tps": 216.0,
+      "prose_gain_vs_v0226_pct": 28.0,
+      "fresh_code_tps": 319.0,
+      "live_short_code_tps": 363.0,
+      "code_edit_wide64_tps": 699.0,
+      "prefill_64k_tps": 5380.0,
+      "decode_64k_tps": 274.0,
+      "recall_64k": "3/3",
+      "vision": "PASS (CPU, 0 MiB VRAM)",
+      "free_vram_mib": 1445,
+      "gpu0_idle_temp_c": 28.0
+    },
+    {
+      "profile": "qwen4-35b-a3b-q8-2gpu (2x 3090 True 8-Bit Q8_0, 256K int8 KV)",
+      "gpus": 2,
+      "engine": "alesha-pro/Strata 6328e2f + 2-GPU deferred-taps fix + DFlash2 Q8 + CPU Vision",
+      "prose_tps": 198.6,
+      "prose_gain_vs_v0226_pct": 25.0,
+      "fresh_code_tps": 377.4,
+      "fresh_code_gain_vs_v0226_pct": 41.0,
+      "thinking_math_tps": 452.1,
+      "prefill_64k_tps": 9538.0,
+      "decode_64k_tps": 241.6,
+      "recall_64k": "3/3",
+      "prefill_256k_tps": 8799.0,
+      "decode_256k_tps": 192.4,
+      "recall_256k": "3/3",
+      "vision": "PASS (CPU, 0 MiB VRAM)",
+      "concurrent_3req_fifo": "PASS",
+      "peak_temp_c": [50.0, 53.6],
+      "free_vram_mib": [1542, 2055]
+    },
+    {
+      "profile": "qwen4-35b-a3b-looped-q8-2gpu (2x 3090 Looped T=2 True Q8_0, 256K int8 KV)",
+      "gpus": 2,
+      "engine": "alesha-pro/Strata 6328e2f + Loop.safetensors (loop_direct_t1=true) + CPU Vision",
+      "t1_prose_tps": 168.9,
+      "t1_code_tps": 167.5,
+      "t1_edit_tps": 249.6,
+      "t2_thinking_tps": 99.0,
+      "prefill_64k_tps": 8059.0,
+      "prefill_64k_gain_vs_v0226_pct": 84.0,
+      "recall_64k": "3/3",
+      "vision": "PASS (CPU, 0 MiB VRAM)"
+    }
+  ],
+  "five_engine_shootout_notes": {
+    "dflash2_attn_mix_discovery": {
+      "root_cause": "Qwen4-35B-A3B DFlash2 block-input taps require pre-residual attn_mix.cur rather than post-block output",
+      "strata_speedup_pct": [74, 85],
+      "llamacpp_speedup_pct": [43, 53],
+      "llamacpp_draft_acceptance_before_pct": 34.7,
+      "llamacpp_draft_acceptance_after_pct": 83.7
+    },
+    "sglang_nvfp4_tp2": {
+      "single_stream_tps": [381, 396],
+      "batch4_total_tps": 203,
+      "patch_required": "patches/sglang-sm86-ple-e4m3fn-and-qsa-triton.patch"
+    },
+    "ninfer": {
+      "load_time_s": 17.4,
+      "no_spec_tps": 146,
+      "patch_required": "patches/ninfer-qwen4-gguf-linear-rows128.patch"
+    }
+  }
+}

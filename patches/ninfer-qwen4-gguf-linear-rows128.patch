@@ -1,0 +1,31 @@
+diff --git a/src/ops/linear/gguf/gguf_linear.cpp b/src/ops/linear/gguf/gguf_linear.cpp
+index 63fad64..2822ded 100644
+--- a/src/ops/linear/gguf/gguf_linear.cpp
++++ b/src/ops/linear/gguf/gguf_linear.cpp
+@@ -28,7 +28,7 @@ std::int64_t row_bytes(const Weight& w) {
+     return std::int64_t(w.k / block.elements) * block.bytes;
+ }
+ 
+-bool matrix_kernel(const Weight& w) { return gguf::has_matrix_kernel(gguf_type(w.qtype)); }
++bool matrix_kernel(const Weight& w) { return (w.n % 128 == 0) && gguf::has_matrix_kernel(gguf_type(w.qtype)); }
+ 
+ void check_capture(cudaError_t status, const char* what) {
+     if (status != cudaSuccess) {
+@@ -304,7 +304,7 @@ std::size_t gguf_project_workspace_bytes(std::span<const GgufShape> shapes,
+             throw std::invalid_argument("gguf workspace: unsupported product geometry");
+         }
+         const auto type = gguf_type(shape.qtype);
+-        if (gguf::has_matrix_kernel(type)) {
++        if ((shape.rows % 128 == 0) && gguf::has_matrix_kernel(type)) {
+             const int layout = gguf::matrix_activation_layout(type);
+             if (std::find(layouts.begin(), layouts.end(), layout) == layouts.end()) {
+                 layouts.push_back(layout);
+@@ -520,7 +520,7 @@ void gguf_project(const Tensor& x, std::span<const GgufProduct> products,
+         const bool direct = p.f32 != nullptr && p.epilogue == GgufEpilogue::Store;
+         float* out        = direct ? p.f32 + p.row : plane;
+         const std::int64_t stride = direct ? p.f32_rows : w.n;
+-        if (gguf::has_matrix_kernel(type)) {
++        if (matrix_kernel(w)) {
+             const int layout = gguf::matrix_activation_layout(type);
+             auto found = std::find_if(activations.begin(), activations.end(), [&](const Activation& a) {
+                 return a.layout == layout && a.columns == w.input_columns;

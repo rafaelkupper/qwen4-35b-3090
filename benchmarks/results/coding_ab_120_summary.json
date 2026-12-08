@@ -1,0 +1,108 @@
+{
+  "benchmark": "480-generation 4-way coding A/B (Stock vs Abliterated x T=1 DFlash2 vs Looped T=2)",
+  "model_quant": "True 8-Bit Q8_0 (2x RTX 3090, --layer-split 20, 256K int8 KV)",
+  "protocol": {
+    "total_problems": 120,
+    "buckets": {
+      "lcb_medium": 30,
+      "lcb_hard": 30,
+      "bcb_hard": 60
+    },
+    "thinking": true,
+    "temperature": 0.0,
+    "sandbox": "isolated container (--network none)",
+    "thermal_guard_c": 83.0,
+    "sustained_run_peak_temp_c": 80.09
+  },
+  "arms": {
+    "stock_t1": {
+      "passed": 43,
+      "total": 120,
+      "pass_pct": 35.8,
+      "truncated": 2,
+      "mean_completion_tokens": 3407.1,
+      "median_completion_tokens": 2209.0,
+      "mean_decode_tps": 282.2,
+      "mean_wall_s": 13.3,
+      "wall_per_solved_s": 37.1,
+      "total_wall_min": 26.57,
+      "buckets": {
+        "lcb_medium": {"passed": 20, "total": 30, "pass_pct": 66.7, "mean_decode_tps": 292.0},
+        "lcb_hard": {"passed": 6, "total": 30, "pass_pct": 20.0, "mean_decode_tps": 261.5},
+        "bcb_hard": {"passed": 17, "total": 60, "pass_pct": 28.3, "mean_decode_tps": 287.6}
+      }
+    },
+    "stock_looped_t2": {
+      "passed": 45,
+      "total": 120,
+      "pass_pct": 37.5,
+      "truncated": 1,
+      "mean_completion_tokens": 3492.6,
+      "median_completion_tokens": 2178.5,
+      "mean_decode_tps": 101.6,
+      "mean_wall_s": 35.5,
+      "wall_per_solved_s": 94.5,
+      "total_wall_min": 70.91,
+      "buckets": {
+        "lcb_medium": {"passed": 21, "total": 30, "pass_pct": 70.0, "mean_decode_tps": 98.4},
+        "lcb_hard": {"passed": 9, "total": 30, "pass_pct": 30.0, "mean_decode_tps": 98.3},
+        "bcb_hard": {"passed": 15, "total": 60, "pass_pct": 25.0, "mean_decode_tps": 104.8}
+      },
+      "paired_vs_stock_t1": {
+        "both_pass": 35,
+        "loop_only_wins": 10,
+        "base_only_wins": 8,
+        "both_fail": 67,
+        "net_delta": 2,
+        "mcnemar_p": 0.8145,
+        "lcb_hard_paired": {"both_pass": 5, "loop_only_wins": 4, "base_only_wins": 1, "net_delta": 3, "mcnemar_p": 0.375}
+      }
+    },
+    "abliterated_t1": {
+      "passed": 45,
+      "total": 120,
+      "pass_pct": 37.5,
+      "truncated": 1,
+      "mean_completion_tokens": 3692.5,
+      "median_completion_tokens": 2744.5,
+      "mean_decode_tps": 279.9,
+      "mean_wall_s": 14.4,
+      "wall_per_solved_s": 38.3,
+      "total_wall_min": 28.76,
+      "buckets": {
+        "lcb_medium": {"passed": 21, "total": 30, "pass_pct": 70.0, "mean_decode_tps": 282.7},
+        "lcb_hard": {"passed": 8, "total": 30, "pass_pct": 26.7, "mean_decode_tps": 261.3},
+        "bcb_hard": {"passed": 16, "total": 60, "pass_pct": 26.7, "mean_decode_tps": 287.9}
+      }
+    },
+    "abliterated_looped_t2": {
+      "passed": 37,
+      "total": 120,
+      "pass_pct": 30.8,
+      "truncated": 3,
+      "mean_completion_tokens": 3573.9,
+      "median_completion_tokens": 2346.0,
+      "mean_decode_tps": 101.3,
+      "mean_wall_s": 36.4,
+      "wall_per_solved_s": 117.9,
+      "total_wall_min": 72.72,
+      "buckets": {
+        "lcb_medium": {"passed": 18, "total": 30, "pass_pct": 60.0, "mean_decode_tps": 97.4},
+        "lcb_hard": {"passed": 6, "total": 30, "pass_pct": 20.0, "mean_decode_tps": 98.6},
+        "bcb_hard": {"passed": 13, "total": 60, "pass_pct": 21.7, "mean_decode_tps": 104.5}
+      },
+      "paired_vs_abliterated_t1": {
+        "both_pass": 27,
+        "loop_only_wins": 10,
+        "base_only_wins": 18,
+        "both_fail": 65,
+        "net_delta": -8,
+        "mcnemar_p": 0.1849,
+        "lcb_medium_delta": -3,
+        "lcb_hard_delta": -2,
+        "bcb_hard_delta": -3
+      }
+    }
+  },
+  "takeaway": "Looped T=2 adapter (Qwen4-35B-A3B-Loop.safetensors) lifts Stock on hard algorithmic reasoning (LCB-Hard 6->9/30, +50% rel) but causes an -8 regression across every bucket when paired with baked abliterated weights whose residual stream drifted from the adapter's training distribution. Pair Looped T=2 with Stock weights (or Stock + lightweight runtime cvec projection)."
+}

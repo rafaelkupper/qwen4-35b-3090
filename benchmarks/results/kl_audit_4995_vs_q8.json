@@ -1,0 +1,112 @@
+{
+  "benchmark": "4995-token teacher-forced top-64 KL divergence & perplexity audit vs true 8-bit Q8_0",
+  "engine": "alesha-pro/Strata main (6328e2f + 2-GPU deferred DFlash2 tap gather patch)",
+  "hardware": "Dual NVIDIA RTX 3090 (SM86, 24 GiB each, PCIe 3.0 x16 + x8, no NVLink, 260W / 300W power caps)",
+  "protocol": {
+    "reference": "Qwen4-35B-A3B True 8-Bit Q8_0 (2x RTX 3090, --layer-split 20, identical Q8_0 PLE)",
+    "segments": ["code", "docs", "english", "multilingual", "agent"],
+    "positions_per_segment": 999,
+    "total_positions": 4995,
+    "top_k_logprobs": 64,
+    "sampling": "greedy teacher-forced"
+  },
+  "arms": [
+    {
+      "name": "Q8_0 (Reference)",
+      "weights_gb": 36.2,
+      "effective_bpw": 8.0,
+      "top1_agree_pct": 100.0,
+      "mean_kl_vs_q8": 0.0,
+      "p99_kl_vs_q8": 0.0,
+      "aggregate_5seg_ppl": 6.358,
+      "agent_ood_ppl": 36.43,
+      "per_domain": {
+        "code": {"top1_pct": 100.0, "kl": 0.0},
+        "docs": {"top1_pct": 100.0, "kl": 0.0},
+        "english": {"top1_pct": 100.0, "kl": 0.0},
+        "multilingual": {"top1_pct": 100.0, "kl": 0.0},
+        "agent": {"top1_pct": 100.0, "kl": 0.0}
+      },
+      "greedy_10prompt_tok_sim_vs_llamacpp_q8": 1.0,
+      "greedy_10prompt_exact_match": "10/10"
+    },
+    {
+      "name": "UD-IQ4_XS",
+      "weights_gb": 19.0,
+      "effective_bpw": 4.25,
+      "top1_agree_pct": 90.91,
+      "mean_kl_vs_q8": 0.0832,
+      "kl_ratio_vs_ud_iq4_xs": 1.0,
+      "p99_kl_vs_q8": 1.37,
+      "per_domain": {
+        "code": {"top1_pct": 96.7, "kl": 0.0206},
+        "docs": {"top1_pct": 89.2, "kl": 0.0436},
+        "english": {"top1_pct": 87.2, "kl": 0.0697},
+        "multilingual": {"top1_pct": 94.3, "kl": 0.0370},
+        "agent": {"top1_pct": 87.2, "kl": 0.2449}
+      },
+      "greedy_10prompt_tok_sim_vs_llamacpp_q8": 0.890,
+      "greedy_10prompt_exact_match": "5/10",
+      "single_3090_fit": {
+        "max_context": 131072,
+        "kv_type": "int8",
+        "free_vram_mib": 1445
+      }
+    },
+    {
+      "name": "GSQ-RCO-IQ3_S",
+      "weights_gb": 15.1,
+      "effective_bpw": 3.50,
+      "top1_agree_pct": 87.97,
+      "mean_kl_vs_q8": 0.1260,
+      "kl_ratio_vs_ud_iq4_xs": 1.516,
+      "p99_kl_vs_q8": 1.94,
+      "per_domain": {
+        "code": {"top1_pct": 94.2, "kl": 0.0405}
+      },
+      "greedy_10prompt_tok_sim_vs_llamacpp_q8": 0.658,
+      "greedy_10prompt_exact_match": "3/10",
+      "single_3090_fit": {
+        "max_context": 262144,
+        "kv_type": "int8",
+        "free_vram_mib": 4301,
+        "bench_238k_prefill_tps": 4460.0,
+        "bench_238k_decode_tps": 184.8,
+        "bench_238k_needle_recall": "3/3"
+      }
+    },
+    {
+      "name": "GSQ-RCO-IQ3_XXS",
+      "weights_gb": 14.0,
+      "effective_bpw": 3.25,
+      "top1_agree_pct": 86.91,
+      "mean_kl_vs_q8": 0.1567,
+      "kl_ratio_vs_ud_iq4_xs": 1.885,
+      "p99_kl_vs_q8": 2.37,
+      "aggregate_5seg_ppl": 6.246,
+      "agent_ood_ppl": 32.72,
+      "per_domain": {
+        "code": {"top1_pct": 94.3, "kl": 0.0525}
+      },
+      "greedy_10prompt_tok_sim_vs_llamacpp_q8": 0.728,
+      "greedy_10prompt_exact_match": "3/10",
+      "single_3090_fit": {
+        "max_context": 262144,
+        "kv_type": "int8",
+        "free_vram_mib": 5325,
+        "bench_238k_prefill_tps": 4478.0,
+        "bench_238k_decode_tps": 232.5,
+        "bench_238k_needle_recall": "3/3"
+      }
+    },
+    {
+      "name": "GSQ-RCO-IQ3_XXS + cvec-nht",
+      "weights_gb": 14.0,
+      "effective_bpw": 3.25,
+      "top1_agree_pct": 84.92,
+      "mean_kl_vs_q8": 0.1998,
+      "kl_delta_from_cvec": 0.0431
+    }
+  ],
+  "ppl_trap_explanation": "On out-of-distribution agent logs (agent.txt), the sharper Q8_0 reference assigns high confidence to its predictions and scores 36.43 PPL, whereas blurrier 3-bit GSQ-RCO-IQ3_XXS flattens logits and scores 32.72 PPL, pulling aggregate 5-segment PPL down to 6.246 vs 6.358 despite +88.5% higher KL divergence (2.55x on code)."
+}
